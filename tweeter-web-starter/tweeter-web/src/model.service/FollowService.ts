@@ -1,4 +1,4 @@
-import { AuthToken, CheckIfFollowRequest, FakeData, FollowRequests, PagedUserItemRequest, User, UserDTO } from "tweeter-shared";
+import { AuthToken, CheckIfFollowRequest, FollowRequests, PagedUserItemRequest, User, UserDTO } from "tweeter-shared";
 import { Service } from "./Service";
 import { ServerFacade } from "../network/ServerFacade";
 
