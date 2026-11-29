@@ -4,6 +4,8 @@ import bcrypt from 'bcryptjs';
 
 export class AuthorizationService implements Service
 {
+    //maybe more???? find out hehe
+
     public async hashPassword(password: string) : Promise<string>
     {
         const salt = await bcrypt.genSalt(10);
