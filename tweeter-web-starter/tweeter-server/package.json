@@ -7,13 +7,15 @@
     "build": "npm run compile",
     "compile": "npm run clean && tsc",
     "clean": "rimraf dist"
-  }, 
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "tweeter-shared": "file:../tweeter-shared",
+    "bcrypt": "^6.0.0",
+    "bcryptjs": "^3.0.3",
     "date-fns": "^3.3.1",
+    "tweeter-shared": "file:../tweeter-shared",
     "uuid": "^9.0.1"
   }
 }
