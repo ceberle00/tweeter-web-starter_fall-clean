@@ -1,8 +1,24 @@
 import { AuthToken, FakeData, User, UserDTO } from "tweeter-shared";
 import { Service } from "./Service";
+import { AuthDAOInterface } from "../../dao/interface/AuthDAOInterface";
+import { DAOFactoryInterface } from "../../dao/interface/DAOFactoryInterface";
+import { S3DAOInterface } from "../../dao/interface/S3DAOInterface";
+import { UserDAOInterface } from "../../dao/interface/UserDAOInterface";
+import { AuthorizationService } from "./AuthorizationService";
 
 export class FollowService implements Service
 {
+    private userDAO: UserDAOInterface;
+    private authDAO : AuthDAOInterface;
+    private authService : AuthorizationService
+    private S3DAO : S3DAOInterface
+
+    constructor(factory: DAOFactoryInterface) {
+        this.userDAO = factory.getUserDAO();
+        this.authDAO = factory.getAuthDAO();
+        this.S3DAO = factory.getS3DAO();
+        this.authService = new AuthorizationService(factory)
+    }
     public async loadMoreFollowees (
         token: string,
         userAlias: string,

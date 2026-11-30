@@ -1,8 +1,10 @@
 import { PagedUserItemRequest, PagedUserItemResponse, UserDTO } from "tweeter-shared";
 import { FollowService } from "../../model/service/FollowService";
+import { DAOFactory } from "../../dao/classes/DAOFactory";
 
 export const handler = async (request: PagedUserItemRequest<UserDTO>) : Promise<PagedUserItemResponse<UserDTO>> => {
-    const followService = new FollowService();
+    const factory = new DAOFactory()
+    const followService = new FollowService(factory);
     const [items, hasMore] = await followService.loadMoreFollowees(request.token, request.userAlias, request.pageSize, request.lastItem);
 
     return {
