@@ -73,7 +73,7 @@ export class UserDAO implements UserDAOInterface
                 output.Item.last_Name,
                 output.Item.alias,
                 output.Item.image_URL
-                ), 
+                ),
                 passwordHashed: output.Item.passwordHashed
             }
         } catch (error) {

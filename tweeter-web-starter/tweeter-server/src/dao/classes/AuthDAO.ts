@@ -1,14 +1,65 @@
 import { AuthDAOInterface } from "../interface/AuthDAOInterface";
+import { PutCommand, GetCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { AuthToken } from "tweeter-shared";
 
 export class AuthDAO implements AuthDAOInterface {
-    getAliasFromAuthtoken(auth: string): Promise<string> {
-        throw new Error("Method not implemented.");
+    readonly tableName : string = "tweeter_auth";
+    private readonly client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: "us-east-2" }));
+
+    async getAliasFromAuthtoken(auth: string): Promise<string>
+    {
+        const params =
+        {
+            TableName: this.tableName,
+            Key: {
+                token: auth
+            }
+        }
+        try {
+            const output = await this.client.send(new GetCommand(params));
+            if (!output.Item){
+                throw new Error("Was unable to find alias paired with this auth");
+            }
+            
+            return output.Item!.alias;
+
+        } catch (error) {
+            throw new Error("Error getting alias from auth: " + error);
+        }
     }
-    createAuthToken(user: string): Promise<string> {
-        throw new Error("Method not implemented.");
+    async createAuthToken(user: string): Promise<string>
+    {
+        const token = AuthToken.Generate()
+        const params =
+        {
+            TableName: this.tableName,
+            Item: {
+                token : token.token,
+                alias: user
+            }
+        }
+        try {
+            await this.client.send(new PutCommand(params));
+            return token.token
+        } catch (error) {
+            throw Error("Creating new authToken failed with: " + error);
+        }
     }
-    deleteAuth(token: string): Promise<void> {
-        throw new Error("Method not implemented.");
+    async deleteAuth(token: string): Promise<void> {
+        const params = {
+            TableName: this.tableName,
+            Key: {
+                token: token
+            }
+        }
+        try {
+            await this.client.send(new DeleteCommand(params))
+        }
+        catch (error) {
+            throw Error("Deleting authToken failed with: " + error);
+        }
     }
     
 }

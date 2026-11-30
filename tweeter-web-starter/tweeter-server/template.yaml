@@ -616,6 +616,23 @@ Resources:
         ReadCapacityUnits: 5   ##### TODO: Set the table's Read and Write capacities. Leaving these at
         WriteCapacityUnits: 5  #####       one is fine for now, but you may need to change them later.
 
+  authTable:  ##### TODO: Change "visitTable" to match the table name. This doesn't
+               #####       need to be the actual table name, just a unique identifier.
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: tweeter_auth  ##### TODO: Set the actual table name. This is what your code will use to identify this table.
+      AttributeDefinitions:
+        ##### TODO: Add any attributes that will be used as partition or sort keys for the table or any indexes.
+        - AttributeName: token
+          AttributeType: S  ##### TODO: Set the data type for this attribute. S for string, N for number, etc.
+      KeySchema:
+        - AttributeName: token  ##### TODO: Set the table partition key name
+          KeyType: HASH
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 3   ##### TODO: Set the table's Read and Write capacities. Leaving these at
+        WriteCapacityUnits: 3  #####       one is fine for now, but you may need to change them later.
+
   followTable:  ##### TODO: Change to match the table name
     Type: AWS::DynamoDB::Table
     Properties:
