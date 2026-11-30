@@ -615,9 +615,48 @@ Resources:
       ProvisionedThroughput:
         ReadCapacityUnits: 5   ##### TODO: Set the table's Read and Write capacities. Leaving these at
         WriteCapacityUnits: 5  #####       one is fine for now, but you may need to change them later.
+  
+  storyTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: tweeter_story  ##### TODO: Set the actual table name. This is what your code will use to identify this table.
+      AttributeDefinitions:
+        ##### TODO: Add any attributes that will be used as partition or sort keys for the table or any indexes.
+        - AttributeName: user_alias
+          AttributeType: S  ##### TODO: Set the data type for this attribute. S for string, N for number, etc.
+        - AttributeName: timestamp
+          AttributeType: N ##### TODO: Set the data type for this attribute. S for string, N for number, etc.
+      KeySchema:
+        - AttributeName: user_alias  ##### TODO: Set the table partition key name
+          KeyType: HASH
+        - AttributeName: timestamp
+          KeyType: RANGE
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 5   ##### TODO: Set the table's Read and Write capacities. Leaving these at
+        WriteCapacityUnits: 5  #####       one is fine for now, but you may need to change them later.
+  
+  feedTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: tweeter_feed  ##### TODO: Set the actual table name. This is what your code will use to identify this table.
+      AttributeDefinitions:
+        ##### TODO: Add any attributes that will be used as partition or sort keys for the table or any indexes.
+        - AttributeName: receiver_alias
+          AttributeType: S  ##### TODO: Set the data type for this attribute. S for string, N for number, etc.
+        - AttributeName: timestamp
+          AttributeType: N ##### TODO: Set the data type for this attribute. S for string, N for number, etc.
+      KeySchema:
+        - AttributeName: receiver_alias  ##### TODO: Set the table partition key name
+          KeyType: HASH
+        - AttributeName: timestamp
+          KeyType: RANGE
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 5   ##### TODO: Set the table's Read and Write capacities. Leaving these at
+        WriteCapacityUnits: 5  #####       one is fine for now, but you may need to change them later.
 
-  authTable:  ##### TODO: Change "visitTable" to match the table name. This doesn't
-               #####       need to be the actual table name, just a unique identifier.
+  authTable:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: tweeter_auth  ##### TODO: Set the actual table name. This is what your code will use to identify this table.
