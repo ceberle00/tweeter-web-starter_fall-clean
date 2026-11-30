@@ -675,7 +675,7 @@ Resources:
   followTable:  ##### TODO: Change to match the table name
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: follow  ##### TODO: Set the actual table name
+      TableName: tweeter_follow  ##### TODO: Set the actual table name
       AttributeDefinitions:
         ##### TODO: Add attributes that will be partition or sort keys, including their datatypes (for both table and index)
         - AttributeName: follower_alias
@@ -689,18 +689,18 @@ Resources:
           KeyType: RANGE
       BillingMode: PROVISIONED
       ProvisionedThroughput:
-        ReadCapacityUnits: 1
-        WriteCapacityUnits: 1
+        ReadCapacityUnits: 3
+        WriteCapacityUnits: 3
       GlobalSecondaryIndexes:
-        - IndexName: follow_index  ##### TODO: Set the actual index name
+        - IndexName: follow_index
           KeySchema:
             - AttributeName: followee_alias  ##### TODO: Set index partition key
               KeyType: HASH
             - AttributeName: follower_alias  ##### TODO: Set index sort key
               KeyType: RANGE
           ProvisionedThroughput:
-            ReadCapacityUnits: 1
-            WriteCapacityUnits: 1
+            ReadCapacityUnits: 3
+            WriteCapacityUnits: 3
           Projection:
             ProjectionType: ALL
 

@@ -1,27 +1,112 @@
 import { UserDTO } from "tweeter-shared";
 import { FollowDAOInterface } from "../interface/FollowDAOInterface";
+import { PutCommand, GetCommand, QueryCommand, DeleteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 
 export class FollowDAO implements FollowDAOInterface {
-    getPageOfFollowers(userAlias: string, pageSize: number, lastItem: UserDTO | null): Promise<[UserDTO[], boolean]> {
+    readonly tableName: string = "tweeter_follow";
+    readonly indexName: string = "follow_index";
+
+    private readonly client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: "us-east-2" }));
+
+    async getPageOfFollowers(userAlias: string, pageSize: number, lastItem: UserDTO | null): Promise<[UserDTO[], boolean]> {
         throw new Error("Method not implemented.");
     }
-    getPageOfFollowees(userAlias: string, pageSize: number, lastItem: UserDTO | null): Promise<[UserDTO[], boolean]> {
+    async getPageOfFollowees(userAlias: string, pageSize: number, lastItem: UserDTO | null): Promise<[UserDTO[], boolean]> {
         throw new Error("Method not implemented.");
     }
-    isFollower(userAlias: string, userToCheckAlias: string): Promise<boolean> {
-        throw new Error("Method not implemented.");
+    async isFollower(userAlias: string, userToCheckAlias: string): Promise<boolean> 
+    {
+        const command = new GetCommand({
+            TableName: this.tableName,
+            Key: {
+                follower_alias: userAlias,
+                followee_alias: userToCheckAlias,
+            },
+        });
+        try {
+            const response = await this.client.send(command);
+            return response.Item !== undefined;
+        }catch (error) {
+            throw Error("Checking follow status returned with: " + error);
+        }
     }
-    getFollowerCount(userAlias: string): Promise<number> {
-        throw new Error("Method not implemented.");
+    async getFollowerCount(userAlias: string): Promise<number>
+    {
+        const params = {
+            TableName: "tweeter_user",
+            Key: {
+                alias: userAlias
+            }
+        };
+        const data = await this.client.send(new GetCommand(params));
+        return data.Item?.follower_count ?? 0;
     }
-    getFolloweeCount(userAlias: string): Promise<number> {
-        throw new Error("Method not implemented.");
+    async getFolloweeCount(userAlias: string): Promise<number> {
+        const params = {
+            TableName: "tweeter_user",
+            Key: {
+                alias: userAlias
+            }
+        };
+        const data = await this.client.send(new GetCommand(params));
+        return data.Item?.followee_count ?? 0;
     }
-    follow(followerAlias: string, follower: string, followee: string, userToFollow: string): Promise<void> {
-        throw new Error("Method not implemented.");
+    async follow(followerAlias: string, follower: string, followee: string, userToFollow: string): Promise<void> {
+        const command = new PutCommand({
+            TableName: this.tableName,
+            Item: {
+                follower_alias: followerAlias,
+                follower_name: follower,
+                followee_alias: userToFollow,
+                followee_name: followee
+                },
+            ConditionExpression: "attribute_not_exists(follower_alias)"
+        });
+        await this.client.send(command);
+
+        await this.updateFollowCount(followerAlias, "followee_count", 1);
+        await this.updateFollowCount(userToFollow, "follower_count", 1);
+
+
     }
-    unfollow(followerAlias: string, userToUnfollow: string): Promise<void> {
-        throw new Error("Method not implemented.");
+    async unfollow(followerAlias: string, userToUnfollow: string): Promise<void> {
+        const params = {
+            TableName: this.tableName,
+            Key: {
+                follower_alias: followerAlias,
+                followee_alias: userToUnfollow
+            },
+            ConditionExpression: "attribute_exists(follower_alias)"
+        };
+        await this.client.send(new DeleteCommand(params));
+
+        await this.updateFollowCount(followerAlias, "followee_count", -1);
+        await this.updateFollowCount(userToUnfollow, "follower_count", -1);
+    }
+
+    private async updateFollowCount(
+        alias: string,
+        attribute: "follower_count" | "followee_count",
+        change: number
+    ): Promise<void> {
+        const params = {
+            TableName: "tweeter_user",
+            Key: {
+                alias: alias
+            },
+            UpdateExpression: "ADD #count :change",
+            ExpressionAttributeNames: {
+                "#count": attribute
+            },
+            ExpressionAttributeValues: {
+                ":change": change
+            },
+            ConditionExpression: "attribute_exists(alias)"
+        };
+
+        await this.client.send(new UpdateCommand(params));
     }
 
 }
