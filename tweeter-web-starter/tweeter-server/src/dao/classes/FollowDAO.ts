@@ -1,4 +1,4 @@
-import { UserDTO } from "tweeter-shared";
+import { User, UserDTO } from "tweeter-shared";
 import { FollowDAOInterface } from "../interface/FollowDAOInterface";
 import { PutCommand, GetCommand, QueryCommand, DeleteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
@@ -10,12 +10,74 @@ export class FollowDAO implements FollowDAOInterface {
 
     private readonly client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: "us-east-2" }));
 
-    async getPageOfFollowers(userAlias: string, pageSize: number, lastItem: UserDTO | null): Promise<[UserDTO[], boolean]> {
-        throw new Error("Method not implemented.");
+    async getPageOfFollowers(userAlias: string, pageSize: number,lastItem: UserDTO | null): Promise<[UserDTO[], boolean]> {
+        const params = {
+            TableName: this.tableName,
+            IndexName: "follow_index",
+            KeyConditionExpression: "followee_alias = :alias",
+            ExpressionAttributeValues: {
+                ":alias": userAlias
+            },
+            Limit: pageSize,
+            ExclusiveStartKey: lastItem === null
+                ? undefined
+                : {
+                    follower_alias: lastItem.alias,
+                    followee_alias: userAlias
+                }
+        };
+
+        try {
+            const output = await this.client.send(
+                new QueryCommand(params)
+            );
+            const followers: UserDTO[] = [];
+            for (const item of output.Items ?? []) {
+                const user = await this.getUserDTO(
+                    item.follower_alias
+                );
+                followers.push(user);
+            }
+            const hasMorePages = output.LastEvaluatedKey !== undefined;
+            return [followers, hasMorePages];
+        } catch (error) {
+            throw Error("Getting followers failed with: " + error);
+        }
     }
-    async getPageOfFollowees(userAlias: string, pageSize: number, lastItem: UserDTO | null): Promise<[UserDTO[], boolean]> {
-        throw new Error("Method not implemented.");
+
+    async getPageOfFollowees(userAlias: string,pageSize: number,lastItem: UserDTO | null): Promise<[UserDTO[], boolean]> {
+
+        const params = {
+            TableName: this.tableName,
+            KeyConditionExpression: "follower_alias = :alias",
+            ExpressionAttributeValues: {
+                ":alias": userAlias
+            },
+            Limit: pageSize,
+            ExclusiveStartKey: lastItem === null
+                ? undefined
+                : {
+                    follower_alias: userAlias,
+                    followee_alias: lastItem.alias
+                }
+        };
+        try {
+            const output = await this.client.send(
+                new QueryCommand(params)
+            );
+            const followees: UserDTO[] = [];
+            for (const item of output.Items ?? []) {
+                const user = await this.getUserDTO(item.followee_alias);
+                followees.push(user);
+            }
+            const hasMorePages = output.LastEvaluatedKey !== undefined;
+
+            return [followees, hasMorePages];
+        } catch (error) {
+            throw Error("Getting followees failed with: " + error);
+        }
     }
+
     async isFollower(userAlias: string, userToCheckAlias: string): Promise<boolean> 
     {
         const command = new GetCommand({
@@ -32,6 +94,7 @@ export class FollowDAO implements FollowDAOInterface {
             throw Error("Checking follow status returned with: " + error);
         }
     }
+
     async getFollowerCount(userAlias: string): Promise<number>
     {
         const params = {
@@ -43,6 +106,7 @@ export class FollowDAO implements FollowDAOInterface {
         const data = await this.client.send(new GetCommand(params));
         return data.Item?.follower_count ?? 0;
     }
+
     async getFolloweeCount(userAlias: string): Promise<number> {
         const params = {
             TableName: "tweeter_user",
@@ -53,6 +117,7 @@ export class FollowDAO implements FollowDAOInterface {
         const data = await this.client.send(new GetCommand(params));
         return data.Item?.followee_count ?? 0;
     }
+
     async follow(followerAlias: string, follower: string, followee: string, userToFollow: string): Promise<void> {
         const command = new PutCommand({
             TableName: this.tableName,
@@ -71,6 +136,7 @@ export class FollowDAO implements FollowDAOInterface {
 
 
     }
+
     async unfollow(followerAlias: string, userToUnfollow: string): Promise<void> {
         const params = {
             TableName: this.tableName,
@@ -107,6 +173,32 @@ export class FollowDAO implements FollowDAOInterface {
         };
 
         await this.client.send(new UpdateCommand(params));
+    }
+
+    private async getUserDTO(alias: string): Promise<UserDTO> {
+        const params = {
+            TableName: "tweeter_user",
+            Key: {
+                alias: alias
+            }
+        };
+
+        const output = await this.client.send(
+            new GetCommand(params)
+        );
+
+        if (!output.Item) {
+            throw Error("User not found: " + alias);
+        }
+
+        const user = new User(
+            output.Item.first_Name,
+            output.Item.last_Name,
+            output.Item.alias,
+            output.Item.image_URL
+        );
+
+        return user.DTO;
     }
 
 }
