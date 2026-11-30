@@ -32,7 +32,7 @@ export class UserDAO implements UserDAOInterface
             throw Error("Returning user from alias failed with: " + error);
         }
     }
-    async createNewUser(firstName: string, lastName: string, alias: string, password: string, imageUrl: string): Promise<User>
+    async createNewUser(firstName: string, lastName: string, alias: string, passwordHashed: string, imageUrl: string): Promise<User>
     {
         const params =
         {
@@ -41,7 +41,7 @@ export class UserDAO implements UserDAOInterface
                 alias: alias,
                 first_Name: firstName,
                 last_Name: lastName,
-                password: password,
+                passwordHashed: passwordHashed,
                 image_URL: imageUrl,
                 followee_count: 0,
                 follower_count: 0
@@ -54,7 +54,6 @@ export class UserDAO implements UserDAOInterface
         } catch (error) {
             throw Error("Creating new user failed with: " + error);
         }
-        throw new Error("Method not implemented.");
     }
     async getUserAndPassword(alias: string): Promise<{ user: User; passwordHashed: string; } | null>
     {
@@ -75,11 +74,10 @@ export class UserDAO implements UserDAOInterface
                 output.Item.alias,
                 output.Item.image_URL
                 ), 
-                passwordHashed: output.Item.password
+                passwordHashed: output.Item.passwordHashed
             }
         } catch (error) {
-            throw Error("Returning user from alias failed with: " + error);
+            throw Error("Getting user and password failed with: " + error);
         }
-        throw new Error("Method not implemented.");
     }
 }
