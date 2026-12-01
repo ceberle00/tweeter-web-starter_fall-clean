@@ -20,6 +20,7 @@ class UserService {
     }
     ;
     async login(alias, password) {
+        alias = this.normalizeAlias(alias);
         const result = await this.userDAO.getUserAndPassword(alias);
         if (result === null) {
             throw new Error("Invalid user");
@@ -37,6 +38,7 @@ class UserService {
     }
     ;
     async register(firstName, lastName, alias, password, userImageBytes, imageFileExtension) {
+        alias = this.normalizeAlias(alias);
         // Not neded now, but will be needed when you make the request to the server in milestone 3
         const userImageByte = userImageBytes;
         const fileName = `${alias}.${imageFileExtension}`;
@@ -50,5 +52,9 @@ class UserService {
         return [user.DTO, await this.authDAO.createAuthToken(alias)];
     }
     ;
+    normalizeAlias(alias) {
+        alias = alias.trim();
+        return alias.startsWith("@") ? alias : `@${alias}`;
+    }
 }
 exports.UserService = UserService;

@@ -10,72 +10,14 @@ export class FollowDAO implements FollowDAOInterface {
 
     private readonly client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: "us-east-2" }));
 
+    //threw in other function
     async getPageOfFollowers(userAlias: string, pageSize: number,lastItem: UserDTO | null): Promise<[UserDTO[], boolean]> {
-        const params = {
-            TableName: this.tableName,
-            IndexName: "follow_index",
-            KeyConditionExpression: "followee_alias = :alias",
-            ExpressionAttributeValues: {
-                ":alias": userAlias
-            },
-            Limit: pageSize,
-            ExclusiveStartKey: lastItem === null
-                ? undefined
-                : {
-                    follower_alias: lastItem.alias,
-                    followee_alias: userAlias
-                }
-        };
-
-        try {
-            const output = await this.client.send(
-                new QueryCommand(params)
-            );
-            const followers: UserDTO[] = [];
-            for (const item of output.Items ?? []) {
-                const user = await this.getUserDTO(
-                    item.follower_alias
-                );
-                followers.push(user);
-            }
-            const hasMorePages = output.LastEvaluatedKey !== undefined;
-            return [followers, hasMorePages];
-        } catch (error) {
-            throw Error("Getting followers failed with: " + error);
-        }
+        return this.getFollows(userAlias, pageSize, lastItem, "followers");
     }
 
     async getPageOfFollowees(userAlias: string,pageSize: number,lastItem: UserDTO | null): Promise<[UserDTO[], boolean]> {
 
-        const params = {
-            TableName: this.tableName,
-            KeyConditionExpression: "follower_alias = :alias",
-            ExpressionAttributeValues: {
-                ":alias": userAlias
-            },
-            Limit: pageSize,
-            ExclusiveStartKey: lastItem === null
-                ? undefined
-                : {
-                    follower_alias: userAlias,
-                    followee_alias: lastItem.alias
-                }
-        };
-        try {
-            const output = await this.client.send(
-                new QueryCommand(params)
-            );
-            const followees: UserDTO[] = [];
-            for (const item of output.Items ?? []) {
-                const user = await this.getUserDTO(item.followee_alias);
-                followees.push(user);
-            }
-            const hasMorePages = output.LastEvaluatedKey !== undefined;
-
-            return [followees, hasMorePages];
-        } catch (error) {
-            throw Error("Getting followees failed with: " + error);
-        }
+        return this.getFollows(userAlias, pageSize, lastItem, "followees");
     }
 
     async isFollower(userAlias: string, userToCheckAlias: string): Promise<boolean> 
@@ -97,24 +39,12 @@ export class FollowDAO implements FollowDAOInterface {
 
     async getFollowerCount(userAlias: string): Promise<number>
     {
-        const params = {
-            TableName: "tweeter_user",
-            Key: {
-                alias: userAlias
-            }
-        };
-        const data = await this.client.send(new GetCommand(params));
+        const data = await this.getUserData(userAlias);
         return data.Item?.follower_count ?? 0;
     }
 
     async getFolloweeCount(userAlias: string): Promise<number> {
-        const params = {
-            TableName: "tweeter_user",
-            Key: {
-                alias: userAlias
-            }
-        };
-        const data = await this.client.send(new GetCommand(params));
+        const data = await this.getUserData(userAlias);
         return data.Item?.followee_count ?? 0;
     }
 
@@ -150,6 +80,33 @@ export class FollowDAO implements FollowDAOInterface {
         await this.updateFollowCount(userToUnfollow, "follower_count", -1);
     }
 
+    //prevent duplication methods:
+    private async getUserDTO(alias: string): Promise<UserDTO>
+    {
+        const output = await this.getUserData(alias)
+
+        if (!output.Item) {
+            throw Error("User not found: " + alias);
+        }
+        const user = new User(
+            output.Item.first_Name,
+            output.Item.last_Name,
+            output.Item.alias,
+            output.Item.image_URL
+        );
+
+        return user.DTO;
+    }
+    private async getUserData(userAlias : string) {
+        const params = {
+            TableName: "tweeter_user",
+            Key: {
+                alias: userAlias
+            }
+        };
+        const data = await this.client.send(new GetCommand(params));
+        return data;
+    }
     private async updateFollowCount(
         alias: string,
         attribute: "follower_count" | "followee_count",
@@ -172,31 +129,64 @@ export class FollowDAO implements FollowDAOInterface {
 
         await this.client.send(new UpdateCommand(params));
     }
+    private async getFollows(
+        userAlias: string,
+        pageSize: number,
+        lastItem: UserDTO | null,
+        direction: "followers" | "followees"
+    ): Promise<[UserDTO[], boolean]> {
 
-    private async getUserDTO(alias: string): Promise<UserDTO> {
+        const isFollowers = direction === "followers";
+
         const params = {
-            TableName: "tweeter_user",
-            Key: {
-                alias: alias
-            }
+            TableName: this.tableName,
+            IndexName: isFollowers ? this.indexName : undefined,
+            KeyConditionExpression: isFollowers
+                ? "followee_alias = :alias"
+                : "follower_alias = :alias",
+
+            ExpressionAttributeValues: {
+                ":alias": userAlias
+            },
+
+            Limit: pageSize,
+
+            ExclusiveStartKey: lastItem === null
+                ? undefined
+                : {
+                    follower_alias: isFollowers
+                        ? lastItem.alias
+                        : userAlias,
+
+                    followee_alias: isFollowers
+                        ? userAlias
+                        : lastItem.alias
+                }
         };
 
-        const output = await this.client.send(
-            new GetCommand(params)
-        );
+        try {
+            const output = await this.client.send(
+                new QueryCommand(params)
+            );
 
-        if (!output.Item) {
-            throw Error("User not found: " + alias);
+            const users: UserDTO[] = [];
+
+            for (const item of output.Items ?? []) {
+                const alias = isFollowers
+                    ? item.follower_alias
+                    : item.followee_alias;
+
+                const user = await this.getUserDTO(alias);
+                users.push(user);
+            }
+
+            const hasMorePages = output.LastEvaluatedKey !== undefined;
+
+            return [users, hasMorePages];
+
+        } catch (error) {
+            throw Error(`Getting ${direction} failed with: ${error}`);
         }
-
-        const user = new User(
-            output.Item.first_Name,
-            output.Item.last_Name,
-            output.Item.alias,
-            output.Item.image_URL
-        );
-
-        return user.DTO;
     }
 
 }

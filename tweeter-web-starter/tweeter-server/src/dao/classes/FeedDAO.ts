@@ -3,56 +3,20 @@ import { FeedDAOInterface } from "../interface/FeedDAOInterface";
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { DynamoDBDocumentClient, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { BaseStatusDAO } from "./BaseStatusDAO";
 
-export class FeedDAO implements FeedDAOInterface
+export class FeedDAO extends BaseStatusDAO implements FeedDAOInterface
 {
-    readonly tableName : string = "tweeter_feed";
-    private readonly client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: "us-east-2" }));
+
+    constructor() {
+        super("tweeter_feed", "receiver_alias");
+    }
 
     async getMoreFeedItems(userAlias: string, pageSize: number, lastItem: Status | null): Promise<[Status[], boolean]> {
-        const params = {
-            TableName: this.tableName,
-            KeyConditionExpression: "receiver_alias = :alias",
-            ExpressionAttributeValues: {
-                ":alias": userAlias
-            },
-            ScanIndexForward: false,
-            Limit: pageSize,
-            ExclusiveStartKey: lastItem === null
-                ? undefined
-                : {
-                    receiver_alias: userAlias,
-                    timestamp: lastItem.timestamp
-                }
-        };
-        try {
-            const output = await this.client.send(new QueryCommand(params));
-            const statuses: Status[] = [];
-
-            for (const item of output.Items ?? []) {
-                const user = new User(
-                    item.first_name,
-                    item.last_name,
-                    item.author_alias,
-                    item.image_url
-                );
-                const status = new Status(
-                    item.post,
-                    user,
-                    item.timestamp
-                );
-                statuses.push(status);
-            }
-            const hasMorePages = output.LastEvaluatedKey !== undefined;
-            return [statuses, hasMorePages]
-        }
-        catch(error) {
-            throw Error("Getting more feedItems failed with: " + error);
-        }
+        return await this.getMoreItems(userAlias, pageSize, lastItem);
 
     }
     async addFeedItem(followerAlias: string, newStatus: Status): Promise<void> {
-        //added user info to make getMoreFeedItems easier
         const params = {
             TableName: this.tableName,
             Item: {

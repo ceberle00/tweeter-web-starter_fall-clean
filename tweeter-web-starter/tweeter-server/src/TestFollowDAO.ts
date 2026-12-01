@@ -1,5 +1,9 @@
+import { Status } from "tweeter-shared";
 import { FollowDAO } from "./dao/classes/FollowDAO";
 import { UserDAO } from "./dao/classes/UserDAO";
+import { FeedDAO } from "./dao/classes/FeedDAO";
+import { StoryDAO } from "./dao/classes/StoryDAO";
+import bcrypt from "bcryptjs";
 
 async function testFollow(dao: FollowDAO) {
     await dao.follow(
@@ -8,6 +12,76 @@ async function testFollow(dao: FollowDAO) {
     );
 
     console.log("John successfully followed Test!");
+}
+async function seedTestData() {
+    const userDAO = new UserDAO();
+    const followDAO = new FollowDAO();
+    const storyDAO = new StoryDAO();
+    const feedDAO = new FeedDAO();
+
+    const mainAlias = "@two";
+    const numberOfUsers = 15;
+    const testPassword = await bcrypt.hash("test123", 10);
+
+    const mainUser = await userDAO.getUserByAlias(mainAlias);
+
+    if (!mainUser) {
+        throw new Error("Main user does not exist");
+    }
+
+    let timestamp = Date.now();
+
+    for (let i = 1; i <= numberOfUsers; i++) {
+        const alias = `@testscroll${i}`;
+
+        // Create a test user
+        const user = await userDAO.createNewUser(
+            "Test",
+            `User ${i}`,
+            alias,
+            testPassword,
+            mainUser.imageUrl
+        );
+
+        console.log("Created user:", alias);
+
+        // Test user follows @two
+        await followDAO.follow(alias, mainAlias);
+
+        // @two follows test user
+        await followDAO.follow(mainAlias, alias);
+
+        console.log("Created follow relationships:", alias);
+
+        // Create two posts from each test user
+        for (let j = 1; j <= 2; j++) {
+            const status = new Status(
+                `This is post ${j} from ${alias}!`,
+                user,
+                timestamp++
+            );
+
+            // Save to test user's story
+            await storyDAO.createStatus(status);
+
+            // Save to @two's feed
+            await feedDAO.addFeedItem(mainAlias, status);
+        }
+
+        // Create a post from @two
+        const mainStatus = new Status(
+            `This is test post number ${i} from @two!`,
+            mainUser,
+            timestamp++
+        );
+
+        // Save to @two's story
+        await storyDAO.createStatus(mainStatus);
+
+        console.log("Created test posts for:", alias);
+    }
+
+    console.log("Finished creating test data!");
 }
 
 async function testIsFollower(dao: FollowDAO) {
@@ -204,4 +278,4 @@ async function main() {
     await cleanupFollowRelationships(dao);
 }
 
-main().catch(console.error);
+seedTestData().catch(console.error);

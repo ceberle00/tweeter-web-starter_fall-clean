@@ -33,6 +33,7 @@ export class UserService implements Service
         alias: string,
         password: string
     ): Promise<[UserDTO, string]> {
+        alias = this.normalizeAlias(alias);
         const result = await this.userDAO.getUserAndPassword(alias);
         if (result === null) {
             throw new Error("Invalid user");
@@ -57,6 +58,7 @@ export class UserService implements Service
         userImageBytes: string,
         imageFileExtension: string
     ): Promise<[UserDTO, string]> {
+        alias = this.normalizeAlias(alias);
         // Not neded now, but will be needed when you make the request to the server in milestone 3
         const userImageByte: string = userImageBytes;
         const fileName = `${alias}.${imageFileExtension}`;
@@ -69,4 +71,8 @@ export class UserService implements Service
         }
         return [user.DTO, await this.authDAO.createAuthToken(alias)];
     };
+    private normalizeAlias(alias: string): string {
+        alias = alias.trim();
+        return alias.startsWith("@") ? alias : `@${alias}`;
+    }
 }

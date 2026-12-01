@@ -1,42 +1,14 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.StoryDAO = void 0;
-const tweeter_shared_1 = require("tweeter-shared");
 const lib_dynamodb_1 = require("@aws-sdk/lib-dynamodb");
-const client_dynamodb_1 = require("@aws-sdk/client-dynamodb");
-class StoryDAO {
-    tableName = "tweeter_story";
-    client = lib_dynamodb_1.DynamoDBDocumentClient.from(new client_dynamodb_1.DynamoDBClient({ region: "us-east-2" }));
+const BaseStatusDAO_1 = require("./BaseStatusDAO");
+class StoryDAO extends BaseStatusDAO_1.BaseStatusDAO {
+    constructor() {
+        super("tweeter_story", "user_alias");
+    }
     async getMoreStoryItems(userAlias, pageSize, lastItem) {
-        const params = {
-            TableName: this.tableName,
-            KeyConditionExpression: "user_alias = :alias",
-            ExpressionAttributeValues: {
-                ":alias": userAlias
-            },
-            ScanIndexForward: false,
-            Limit: pageSize,
-            ExclusiveStartKey: lastItem === null
-                ? undefined
-                : {
-                    user_alias: userAlias,
-                    timestamp: lastItem.timestamp
-                }
-        };
-        try {
-            const output = await this.client.send(new lib_dynamodb_1.QueryCommand(params));
-            const statuses = [];
-            for (const item of output.Items ?? []) {
-                const user = new tweeter_shared_1.User(item.first_name, item.last_name, item.user_alias, item.image_url);
-                const status = new tweeter_shared_1.Status(item.post, user, item.timestamp);
-                statuses.push(status);
-            }
-            const hasMorePages = output.LastEvaluatedKey !== undefined;
-            return [statuses, hasMorePages];
-        }
-        catch (error) {
-            throw Error("Getting more storyItems failed with: " + error);
-        }
+        return await this.getMoreItems(userAlias, pageSize, lastItem);
     }
     async createStatus(newStatus) {
         const params = {
