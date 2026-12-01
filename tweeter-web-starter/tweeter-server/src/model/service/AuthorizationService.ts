@@ -14,7 +14,20 @@ export class AuthorizationService implements Service
 
     public async validateAuth(authToken: string): Promise<string>
     {
-        return await this.authDAO.getAliasFromAuthtoken(authToken);
+        const alias = await this.authDAO.getAliasFromAuthtoken(authToken);
+        if (!alias) {
+            throw new Error("[Unauthorized] Invalid token");
+        }
+        const timestamp = await this.authDAO.getTimeStampFromToken(authToken);
+        const currTime = Date.now();
+        const timeDifference = currTime - timestamp;
+        const timeout = 60 * 60 * 1000;
+        if (!Number.isFinite(timestamp) || timeDifference >= timeout) {
+            await this.authDAO.deleteAuth(authToken);
+            throw new Error("[Unauthorized] Token expired");
+        }
+        await this.authDAO.updateTimestamp(authToken, currTime);
+        return alias;
     }
     public async hashPassword(password: string) : Promise<string>
     {

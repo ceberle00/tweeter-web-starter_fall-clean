@@ -26,6 +26,41 @@ class AuthDAO {
             throw new Error("Error getting alias from auth: " + error);
         }
     }
+    async updateTimestamp(authToken, currTime) {
+        const params = {
+            TableName: this.tableName,
+            Key: {
+                token: authToken
+            },
+            ExpressionAttributeNames: {
+                "#token": "token"
+            },
+            UpdateExpression: "SET last_activity = :timestamp",
+            ExpressionAttributeValues: {
+                ":timestamp": currTime
+            },
+            ConditionExpression: "attribute_exists(#token)"
+        };
+        await this.client.send(new lib_dynamodb_1.UpdateCommand(params));
+    }
+    async getTimeStampFromToken(token) {
+        const params = {
+            TableName: this.tableName,
+            Key: {
+                token: token
+            }
+        };
+        try {
+            const output = await this.client.send(new lib_dynamodb_1.GetCommand(params));
+            if (!output.Item) {
+                throw new Error("Was unable to find alias paired with this auth");
+            }
+            return output.Item.last_activity;
+        }
+        catch (error) {
+            throw new Error("Error getting alias from auth: " + error);
+        }
+    }
     async createAuthToken(user) {
         const token = tweeter_shared_1.AuthToken.Generate();
         const params = {
