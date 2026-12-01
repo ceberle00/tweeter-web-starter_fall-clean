@@ -118,19 +118,17 @@ export class FollowDAO implements FollowDAOInterface {
         return data.Item?.followee_count ?? 0;
     }
 
-    async follow(followerAlias: string, follower: string, followee: string, userToFollow: string): Promise<void> {
+    async follow(followerAlias: string, userToFollow: string): Promise<void> {
         const command = new PutCommand({
             TableName: this.tableName,
             Item: {
                 follower_alias: followerAlias,
-                follower_name: follower,
                 followee_alias: userToFollow,
-                followee_name: followee
                 },
             ConditionExpression: "attribute_not_exists(follower_alias)"
         });
         await this.client.send(command);
-
+        
         await this.updateFollowCount(followerAlias, "followee_count", 1);
         await this.updateFollowCount(userToFollow, "follower_count", 1);
 

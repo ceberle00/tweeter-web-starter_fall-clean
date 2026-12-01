@@ -7,6 +7,6 @@ export interface FollowDAOInterface {
     isFollower(userAlias: string, userToCheckAlias: string): Promise<boolean>;
     getFollowerCount(userAlias: string): Promise<number>;
     getFolloweeCount(userAlias: string): Promise<number>;
-    follow(followerAlias : string, follower : string, followee : string, userToFollow : string) : Promise<void>; //fix this later, need to figure out how
+    follow(followerAlias : string, userToFollow : string) : Promise<void>; //fix this later, need to figure out how
     unfollow(followerAlias : string, userToUnfollow : string) : Promise<void>
 }

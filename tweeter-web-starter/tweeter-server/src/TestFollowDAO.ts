@@ -4,8 +4,6 @@ import { UserDAO } from "./dao/classes/UserDAO";
 async function testFollow(dao: FollowDAO) {
     await dao.follow(
         "@john",
-        "John Doe",
-        "Test User",
         "@test"
     );
 
@@ -37,8 +35,6 @@ async function testDuplicateFollow(dao: FollowDAO) {
     try {
         await dao.follow(
             "@john",
-            "John Doe",
-            "Test User",
             "@test"
         );
 
@@ -102,13 +98,13 @@ async function setupUsers(dao: UserDAO) {
 
 async function setupFollowRelationships(dao: FollowDAO) {
 
-    await dao.follow("@john", "John Doe", "Test User", "@test");
-    await dao.follow("@john", "John Doe", "Amy Smith", "@amy");
-    await dao.follow("@john", "John Doe", "Allen Jones", "@allen");
+    await dao.follow("@john", "@test");
+    await dao.follow("@john", "@amy");
+    await dao.follow("@john", "@allen");
 
-    await dao.follow("@test", "Test User", "John Doe", "@john");
-    await dao.follow("@amy", "Amy Smith", "John Doe", "@john");
-    await dao.follow("@allen", "Allen Jones", "John Doe", "@john");
+    await dao.follow("@test", "@john");
+    await dao.follow("@amy", "@john");
+    await dao.follow("@allen", "@john");
 
     console.log("Follow relationships created!");
 }
