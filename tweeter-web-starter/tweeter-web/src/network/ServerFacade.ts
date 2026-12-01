@@ -24,7 +24,7 @@ import { ClientCommunicator } from "./ClientCommunicator";
 import { TokenRequest } from "tweeter-shared/dist/model/net/request/TokenRequest";
 
 export class ServerFacade {
-    private SERVER_URL = "https://dl542elx01.execute-api.us-east-2.amazonaws.com/dev";
+    private SERVER_URL = "https://lfpgu19sj4.execute-api.us-east-2.amazonaws.com/prod";
 
     private clientCommunicator = new ClientCommunicator(this.SERVER_URL);
 

@@ -38,7 +38,7 @@ export abstract class BaseStatusDAO {
                 const user = new User(
                     item.first_name,
                     item.last_name,
-                    item.author_alias,
+                    item.author_alias ?? item.user_alias,
                     item.image_url
                 );
                 const status = new Status(

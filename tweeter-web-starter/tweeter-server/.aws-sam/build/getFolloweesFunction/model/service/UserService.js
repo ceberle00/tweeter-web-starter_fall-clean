@@ -23,11 +23,11 @@ class UserService {
         alias = this.normalizeAlias(alias);
         const result = await this.userDAO.getUserAndPassword(alias);
         if (result === null) {
-            throw new Error("Invalid user");
+            throw new Error("bad-request: Invalid user");
         }
         const isValid = await this.authService.comparePassword(password, result.passwordHashed);
         if (!isValid) {
-            throw new Error("Invalid password");
+            throw new Error("unauthorized: Invalid password");
         }
         return [result.user.DTO, await this.authDAO.createAuthToken(alias)];
     }
@@ -47,7 +47,7 @@ class UserService {
         const passwordHash = await this.authService.hashPassword(password);
         const user = await this.userDAO.createNewUser(firstName, lastName, alias, passwordHash, url);
         if (user === null) {
-            throw new Error("Invalid Registration");
+            throw new Error("bad-request: Invalid Registration");
         }
         return [user.DTO, await this.authDAO.createAuthToken(alias)];
     }

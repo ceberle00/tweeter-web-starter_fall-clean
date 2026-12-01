@@ -32,7 +32,7 @@ class BaseStatusDAO {
             const output = await this.client.send(new lib_dynamodb_1.QueryCommand(params));
             const statuses = [];
             for (const item of output.Items ?? []) {
-                const user = new tweeter_shared_1.User(item.first_name, item.last_name, item.author_alias, item.image_url);
+                const user = new tweeter_shared_1.User(item.first_name, item.last_name, item.author_alias ?? item.user_alias, item.image_url);
                 const status = new tweeter_shared_1.Status(item.post, user, item.timestamp);
                 statuses.push(status);
             }
