@@ -1,39 +1,54 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.UserService = void 0;
-const tweeter_shared_1 = require("tweeter-shared");
-const buffer_1 = require("buffer");
+const AuthorizationService_1 = require("./AuthorizationService");
 class UserService {
+    userDAO;
+    authDAO;
+    authService;
+    S3DAO;
+    constructor(factory) {
+        this.userDAO = factory.getUserDAO();
+        this.authDAO = factory.getAuthDAO();
+        this.S3DAO = factory.getS3DAO();
+        this.authService = new AuthorizationService_1.AuthorizationService(factory);
+    }
     async getUser(authToken, alias) {
-        // TODO: Replace with the result of calling server
-        const user = tweeter_shared_1.FakeData.instance.findUserByAlias(alias);
+        await this.authService.validateAuth(authToken);
+        const user = await this.userDAO.getUserByAlias(alias);
         return user === null ? null : user.DTO;
     }
     ;
     async login(alias, password) {
-        // TODO: Replace with the result of calling the server
-        return this.authenticate(alias, password, "alias or password");
+        const result = await this.userDAO.getUserAndPassword(alias);
+        if (result === null) {
+            throw new Error("Invalid user");
+        }
+        const isValid = await this.authService.comparePassword(password, result.passwordHashed);
+        if (!isValid) {
+            throw new Error("Invalid password");
+        }
+        return [result.user.DTO, await this.authDAO.createAuthToken(alias)];
     }
     ;
     async logout(authToken) {
-        // Pause so we can see the logging out message. Delete when the call to the server is implemented.
-        await new Promise((res) => setTimeout(res, 1000));
+        await this.authService.validateAuth(authToken); //not sure
+        await this.authDAO.deleteAuth(authToken); //also not sure
     }
     ;
     async register(firstName, lastName, alias, password, userImageBytes, imageFileExtension) {
         // Not neded now, but will be needed when you make the request to the server in milestone 3
-        const imageStringBase64 = buffer_1.Buffer.from(userImageBytes).toString("base64");
+        const userImageByte = userImageBytes;
+        const fileName = `${alias}.${imageFileExtension}`;
         // TODO: Replace with the result of calling the server
-        return this.authenticate(alias, password, "registration");
+        const url = await this.S3DAO.putImage(fileName, userImageByte);
+        const passwordHash = await this.authService.hashPassword(password);
+        const user = await this.userDAO.createNewUser(firstName, lastName, alias, passwordHash, url);
+        if (user === null) {
+            throw new Error("Invalid Registration");
+        }
+        return [user.DTO, await this.authDAO.createAuthToken(alias)];
     }
     ;
-    async authenticate(alias, password, message) {
-        //passed in alias and password, not used now but will be eventually
-        const user = tweeter_shared_1.FakeData.instance.firstUser;
-        if (user === null) {
-            throw new Error(`Invalid ${message}`);
-        }
-        return [user.DTO, tweeter_shared_1.FakeData.instance.authToken.token];
-    }
 }
 exports.UserService = UserService;

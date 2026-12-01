@@ -37,7 +37,8 @@ export class AuthDAO implements AuthDAOInterface {
             TableName: this.tableName,
             Item: {
                 token : token.token,
-                alias: user
+                alias: user,
+                last_activity: Date.now()
             }
         }
         try {

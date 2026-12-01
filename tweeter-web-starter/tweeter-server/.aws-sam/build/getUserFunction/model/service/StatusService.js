@@ -2,28 +2,56 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.StatusService = void 0;
 const tweeter_shared_1 = require("tweeter-shared");
+const AuthorizationService_1 = require("./AuthorizationService");
 class StatusService {
+    authService;
+    followDAO;
+    feedDAO;
+    storyDAO;
+    constructor(factory) {
+        this.feedDAO = factory.getFeedDAO();
+        this.storyDAO = factory.getStoryDAO();
+        this.followDAO = factory.getFollowDAO();
+        this.authService = new AuthorizationService_1.AuthorizationService(factory);
+    }
     async loadMoreStoryItems(authToken, userAlias, pageSize, lastItem) {
-        // TODO: Replace with the result of calling server
-        const [items, hasMore] = await this.getFakeData(pageSize, lastItem);
-        return [items, hasMore];
+        await this.authService.validateAuth(authToken);
+        const results = await this.storyDAO.getMoreStoryItems(userAlias, pageSize, tweeter_shared_1.Status.fromDTO(lastItem));
+        const [items, hasMore] = results;
+        return [items.map(item => item.DTO), hasMore];
     }
     ;
     async loadMoreFeedItems(authToken, userAlias, pageSize, lastItem) {
-        // TODO: Replace with the result of calling server
-        const [items, hasMore] = await this.getFakeData(pageSize, lastItem);
-        return [items, hasMore];
+        await this.authService.validateAuth(authToken);
+        const results = await this.feedDAO.getMoreFeedItems(userAlias, pageSize, tweeter_shared_1.Status.fromDTO(lastItem));
+        const [items, hasMore] = results;
+        return [items.map(item => item.DTO), hasMore];
     }
     ;
     async postStatus(authToken, newStatus) {
-        // Pause so we can see the logging out message. Remove when connected to the server
-        await new Promise((f) => setTimeout(f, 2000));
-        // TODO: Call the server to post the status
+        const authenticatedAlias = await this.authService.validateAuth(authToken);
+        const status = tweeter_shared_1.Status.fromDTO(newStatus);
+        if (!status) {
+            throw new Error("[Bad Request] Invalid status");
+        }
+        if (status.user.alias !== authenticatedAlias) {
+            throw new Error("[Unauthorized] Invalid status author");
+        }
+        await this.storyDAO.createStatus(status);
+        let hasMore = true;
+        let lastItem = null;
+        while (hasMore) {
+            const [followers, hasMorePages] = await this.followDAO.getPageOfFollowers(status.user.alias, 25, lastItem);
+            for (const follower of followers) {
+                await this.feedDAO.addFeedItem(follower.alias, status);
+            }
+            if (followers.length === 0) {
+                break;
+            }
+            hasMore = hasMorePages;
+            lastItem = followers[followers.length - 1];
+        }
     }
     ;
-    async getFakeData(pageSize, lastItem) {
-        const [items, hasMore] = await tweeter_shared_1.FakeData.instance.getPageOfStatuses(tweeter_shared_1.Status.fromDTO(lastItem), pageSize);
-        return [items.map((status) => status.DTO), hasMore];
-    }
 }
 exports.StatusService = StatusService;

@@ -5,7 +5,7 @@ import { DAOFactory } from "../../dao/classes/DAOFactory";
 export const handler = async (request: FollowRequests) : Promise<FollowCountResponse> => {
     const factory = new DAOFactory()
     const followService = new FollowService(factory);
-    const followeeCount = await followService.getFollowerCount(request.token, request.userAlias);
+    const followeeCount = await followService.getFolloweeCount(request.token, request.userAlias);
     return {
         success: true,
         message: null,

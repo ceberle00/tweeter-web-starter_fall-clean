@@ -599,109 +599,109 @@ Resources:
   #
   # DynamoDB Tables
   #
-  userTable:
-    Type: AWS::DynamoDB::Table
-    Properties:
-      TableName: tweeter_user  ##### TODO: Set the actual table name. This is what your code will use to identify this table.
-      AttributeDefinitions:
-        ##### TODO: Add any attributes that will be used as partition or sort keys for the table or any indexes.
-        - AttributeName: alias
-          AttributeType: S  ##### TODO: Set the data type for this attribute. S for string, N for number, etc.
-      KeySchema:
-        - AttributeName: alias  ##### TODO: Set the table partition key name
-          KeyType: HASH
-      BillingMode: PROVISIONED
-      ProvisionedThroughput:
-        ReadCapacityUnits: 5   ##### TODO: Set the table's Read and Write capacities. Leaving these at
-        WriteCapacityUnits: 5  #####       one is fine for now, but you may need to change them later.
+  # userTable:
+  #   Type: AWS::DynamoDB::Table
+  #   Properties:
+  #     TableName: tweeter_user  ##### TODO: Set the actual table name. This is what your code will use to identify this table.
+  #     AttributeDefinitions:
+  #       ##### TODO: Add any attributes that will be used as partition or sort keys for the table or any indexes.
+  #       - AttributeName: alias
+  #         AttributeType: S  ##### TODO: Set the data type for this attribute. S for string, N for number, etc.
+  #     KeySchema:
+  #       - AttributeName: alias  ##### TODO: Set the table partition key name
+  #         KeyType: HASH
+  #     BillingMode: PROVISIONED
+  #     ProvisionedThroughput:
+  #       ReadCapacityUnits: 5   ##### TODO: Set the table's Read and Write capacities. Leaving these at
+  #       WriteCapacityUnits: 5  #####       one is fine for now, but you may need to change them later.
   
-  storyTable:
-    Type: AWS::DynamoDB::Table
-    Properties:
-      TableName: tweeter_story  ##### TODO: Set the actual table name. This is what your code will use to identify this table.
-      AttributeDefinitions:
-        ##### TODO: Add any attributes that will be used as partition or sort keys for the table or any indexes.
-        - AttributeName: user_alias
-          AttributeType: S  ##### TODO: Set the data type for this attribute. S for string, N for number, etc.
-        - AttributeName: timestamp
-          AttributeType: N ##### TODO: Set the data type for this attribute. S for string, N for number, etc.
-      KeySchema:
-        - AttributeName: user_alias  ##### TODO: Set the table partition key name
-          KeyType: HASH
-        - AttributeName: timestamp
-          KeyType: RANGE
-      BillingMode: PROVISIONED
-      ProvisionedThroughput:
-        ReadCapacityUnits: 5   ##### TODO: Set the table's Read and Write capacities. Leaving these at
-        WriteCapacityUnits: 5  #####       one is fine for now, but you may need to change them later.
+  # storyTable:
+  #   Type: AWS::DynamoDB::Table
+  #   Properties:
+  #     TableName: tweeter_story  ##### TODO: Set the actual table name. This is what your code will use to identify this table.
+  #     AttributeDefinitions:
+  #       ##### TODO: Add any attributes that will be used as partition or sort keys for the table or any indexes.
+  #       - AttributeName: user_alias
+  #         AttributeType: S  ##### TODO: Set the data type for this attribute. S for string, N for number, etc.
+  #       - AttributeName: timestamp
+  #         AttributeType: N ##### TODO: Set the data type for this attribute. S for string, N for number, etc.
+  #     KeySchema:
+  #       - AttributeName: user_alias  ##### TODO: Set the table partition key name
+  #         KeyType: HASH
+  #       - AttributeName: timestamp
+  #         KeyType: RANGE
+  #     BillingMode: PROVISIONED
+  #     ProvisionedThroughput:
+  #       ReadCapacityUnits: 5   ##### TODO: Set the table's Read and Write capacities. Leaving these at
+  #       WriteCapacityUnits: 5  #####       one is fine for now, but you may need to change them later.
   
-  feedTable:
-    Type: AWS::DynamoDB::Table
-    Properties:
-      TableName: tweeter_feed  ##### TODO: Set the actual table name. This is what your code will use to identify this table.
-      AttributeDefinitions:
-        ##### TODO: Add any attributes that will be used as partition or sort keys for the table or any indexes.
-        - AttributeName: receiver_alias
-          AttributeType: S  ##### TODO: Set the data type for this attribute. S for string, N for number, etc.
-        - AttributeName: timestamp
-          AttributeType: N ##### TODO: Set the data type for this attribute. S for string, N for number, etc.
-      KeySchema:
-        - AttributeName: receiver_alias  ##### TODO: Set the table partition key name
-          KeyType: HASH
-        - AttributeName: timestamp
-          KeyType: RANGE
-      BillingMode: PROVISIONED
-      ProvisionedThroughput:
-        ReadCapacityUnits: 5   ##### TODO: Set the table's Read and Write capacities. Leaving these at
-        WriteCapacityUnits: 5  #####       one is fine for now, but you may need to change them later.
+  # feedTable:
+  #   Type: AWS::DynamoDB::Table
+  #   Properties:
+  #     TableName: tweeter_feed  ##### TODO: Set the actual table name. This is what your code will use to identify this table.
+  #     AttributeDefinitions:
+  #       ##### TODO: Add any attributes that will be used as partition or sort keys for the table or any indexes.
+  #       - AttributeName: receiver_alias
+  #         AttributeType: S  ##### TODO: Set the data type for this attribute. S for string, N for number, etc.
+  #       - AttributeName: timestamp
+  #         AttributeType: N ##### TODO: Set the data type for this attribute. S for string, N for number, etc.
+  #     KeySchema:
+  #       - AttributeName: receiver_alias  ##### TODO: Set the table partition key name
+  #         KeyType: HASH
+  #       - AttributeName: timestamp
+  #         KeyType: RANGE
+  #     BillingMode: PROVISIONED
+  #     ProvisionedThroughput:
+  #       ReadCapacityUnits: 5   ##### TODO: Set the table's Read and Write capacities. Leaving these at
+  #       WriteCapacityUnits: 5  #####       one is fine for now, but you may need to change them later.
 
-  authTable:
-    Type: AWS::DynamoDB::Table
-    Properties:
-      TableName: tweeter_auth  ##### TODO: Set the actual table name. This is what your code will use to identify this table.
-      AttributeDefinitions:
-        ##### TODO: Add any attributes that will be used as partition or sort keys for the table or any indexes.
-        - AttributeName: token
-          AttributeType: S  ##### TODO: Set the data type for this attribute. S for string, N for number, etc.
-      KeySchema:
-        - AttributeName: token  ##### TODO: Set the table partition key name
-          KeyType: HASH
-      BillingMode: PROVISIONED
-      ProvisionedThroughput:
-        ReadCapacityUnits: 3   ##### TODO: Set the table's Read and Write capacities. Leaving these at
-        WriteCapacityUnits: 3  #####       one is fine for now, but you may need to change them later.
+  # authTable:
+  #   Type: AWS::DynamoDB::Table
+  #   Properties:
+  #     TableName: tweeter_auth  ##### TODO: Set the actual table name. This is what your code will use to identify this table.
+  #     AttributeDefinitions:
+  #       ##### TODO: Add any attributes that will be used as partition or sort keys for the table or any indexes.
+  #       - AttributeName: token
+  #         AttributeType: S  ##### TODO: Set the data type for this attribute. S for string, N for number, etc.
+  #     KeySchema:
+  #       - AttributeName: token  ##### TODO: Set the table partition key name
+  #         KeyType: HASH
+  #     BillingMode: PROVISIONED
+  #     ProvisionedThroughput:
+  #       ReadCapacityUnits: 3   ##### TODO: Set the table's Read and Write capacities. Leaving these at
+  #       WriteCapacityUnits: 3  #####       one is fine for now, but you may need to change them later.
 
-  followTable:  ##### TODO: Change to match the table name
-    Type: AWS::DynamoDB::Table
-    Properties:
-      TableName: tweeter_follow  ##### TODO: Set the actual table name
-      AttributeDefinitions:
-        ##### TODO: Add attributes that will be partition or sort keys, including their datatypes (for both table and index)
-        - AttributeName: follower_alias
-          AttributeType: S
-        - AttributeName: followee_alias
-          AttributeType: S
-      KeySchema:
-        - AttributeName: follower_alias  ##### TODO: Set table partition key
-          KeyType: HASH
-        - AttributeName: followee_alias  ##### TODO: Set table sort key
-          KeyType: RANGE
-      BillingMode: PROVISIONED
-      ProvisionedThroughput:
-        ReadCapacityUnits: 3
-        WriteCapacityUnits: 3
-      GlobalSecondaryIndexes:
-        - IndexName: follow_index
-          KeySchema:
-            - AttributeName: followee_alias  ##### TODO: Set index partition key
-              KeyType: HASH
-            - AttributeName: follower_alias  ##### TODO: Set index sort key
-              KeyType: RANGE
-          ProvisionedThroughput:
-            ReadCapacityUnits: 3
-            WriteCapacityUnits: 3
-          Projection:
-            ProjectionType: ALL
+  # followTable:  ##### TODO: Change to match the table name
+  #   Type: AWS::DynamoDB::Table
+  #   Properties:
+  #     TableName: tweeter_follow  ##### TODO: Set the actual table name
+  #     AttributeDefinitions:
+  #       ##### TODO: Add attributes that will be partition or sort keys, including their datatypes (for both table and index)
+  #       - AttributeName: follower_alias
+  #         AttributeType: S
+  #       - AttributeName: followee_alias
+  #         AttributeType: S
+  #     KeySchema:
+  #       - AttributeName: follower_alias  ##### TODO: Set table partition key
+  #         KeyType: HASH
+  #       - AttributeName: followee_alias  ##### TODO: Set table sort key
+  #         KeyType: RANGE
+  #     BillingMode: PROVISIONED
+  #     ProvisionedThroughput:
+  #       ReadCapacityUnits: 3
+  #       WriteCapacityUnits: 3
+  #     GlobalSecondaryIndexes:
+  #       - IndexName: follow_index
+  #         KeySchema:
+  #           - AttributeName: followee_alias  ##### TODO: Set index partition key
+  #             KeyType: HASH
+  #           - AttributeName: follower_alias  ##### TODO: Set index sort key
+  #             KeyType: RANGE
+  #         ProvisionedThroughput:
+  #           ReadCapacityUnits: 3
+  #           WriteCapacityUnits: 3
+  #         Projection:
+  #           ProjectionType: ALL
 
   #
   # TODO: ADD MORE TABLE DEFINITIONS HERE

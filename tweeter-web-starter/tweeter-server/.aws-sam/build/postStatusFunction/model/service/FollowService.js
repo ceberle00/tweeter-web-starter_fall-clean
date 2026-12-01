@@ -1,58 +1,62 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.FollowService = void 0;
-const tweeter_shared_1 = require("tweeter-shared");
+const AuthorizationService_1 = require("./AuthorizationService");
 class FollowService {
-    async loadMoreFollowees(token, userAlias, pageSize, lastItem) {
-        // TODO: Replace with the result of calling server
-        return await this.getFakeData(userAlias, pageSize, lastItem);
+    authService;
+    followDAO;
+    constructor(factory) {
+        this.followDAO = factory.getFollowDAO();
+        this.authService = new AuthorizationService_1.AuthorizationService(factory);
     }
-    ;
+    async loadMoreFollowees(token, userAlias, pageSize, lastItem) {
+        await this.authService.validateAuth(token);
+        return await this.followDAO.getPageOfFollowees(userAlias, pageSize, lastItem);
+    }
     async loadMoreFollowers(token, userAlias, pageSize, lastItem) {
-        // TODO: Replace with the result of calling server
-        return await this.getFakeData(userAlias, pageSize, lastItem);
+        await this.authService.validateAuth(token);
+        return await this.followDAO.getPageOfFollowers(userAlias, pageSize, lastItem);
     }
     ;
     async getIsFollowerStatus(authToken, user, selectedUser) {
-        // TODO: Replace with the result of calling server
-        //unsure what to do here
-        return tweeter_shared_1.FakeData.instance.isFollower(); //left? maybe need to change? girl idk
+        await this.authService.validateAuth(authToken);
+        return await this.followDAO.isFollower(user, selectedUser);
     }
     ;
     async getFolloweeCount(authToken, user) {
-        // TODO: Replace with the result of calling server
-        return tweeter_shared_1.FakeData.instance.getFolloweeCount(user);
+        await this.authService.validateAuth(authToken);
+        return await this.followDAO.getFolloweeCount(user);
     }
     ;
     async getFollowerCount(authToken, user) {
-        // TODO: Replace with the result of calling server
-        return tweeter_shared_1.FakeData.instance.getFollowerCount(user);
+        await this.authService.validateAuth(authToken);
+        return await this.followDAO.getFollowerCount(user);
     }
     ;
     async follow(authToken, userToFollow) {
-        // Pause so we can see the follow message. Remove when connected to the server
-        await new Promise((f) => setTimeout(f, 2000));
-        // TODO: Call the server
-        return await this.followStatusChange(authToken, userToFollow);
+        const userAlias = await this.authService.validateAuth(authToken);
+        if (userAlias === userToFollow) {
+            throw new Error("[Bad Request] Cannot follow yourself");
+        }
+        await this.followDAO.follow(userAlias, userToFollow);
+        //returns the follow numbers of the person being followed and unfollowed, NOT SURE IF THIS IS WHAT THEY WANT
+        return this.followStatusChange(authToken, userToFollow);
     }
     ;
     async unfollow(authToken, userToUnfollow) {
-        // Pause so we can see the unfollow message. Remove when connected to the server
-        await new Promise((f) => setTimeout(f, 2000));
-        // TODO: Call the server
-        return await this.followStatusChange(authToken, userToUnfollow);
+        const userAlias = await this.authService.validateAuth(authToken);
+        if (userAlias === userToUnfollow) {
+            throw new Error("[Bad Request] Cannot unfollow yourself");
+        }
+        await this.followDAO.unfollow(userAlias, userToUnfollow);
+        return this.followStatusChange(authToken, userToUnfollow);
     }
     ;
-    //extra functions for inside this class woohoo
-    async followStatusChange(authToken, user) {
-        const followerCount = await this.getFollowerCount(authToken, user);
-        const followeeCount = await this.getFolloweeCount(authToken, user);
+    async followStatusChange(authToken, userAlias) {
+        const followerCount = await this.getFollowerCount(authToken, userAlias);
+        const followeeCount = await this.getFolloweeCount(authToken, userAlias);
+        console.log("Returning counts:", userAlias, followerCount, followeeCount);
         return [followerCount, followeeCount];
-    }
-    async getFakeData(userAlias, pageSize, lastItem) {
-        const [users, hasMore] = await tweeter_shared_1.FakeData.instance.getPageOfUsers(tweeter_shared_1.User.fromDTO(lastItem), pageSize, userAlias);
-        const dtos = users.map((user) => user.DTO);
-        return [dtos, hasMore];
     }
 }
 exports.FollowService = FollowService;

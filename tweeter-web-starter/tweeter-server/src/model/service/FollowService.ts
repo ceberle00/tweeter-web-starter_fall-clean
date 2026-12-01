@@ -93,6 +93,7 @@ export class FollowService implements Service
         const followerCount = await this.getFollowerCount(authToken, userAlias);
         const followeeCount = await this.getFolloweeCount(authToken, userAlias);
 
+        console.log("Returning counts:", userAlias, followerCount, followeeCount);
         return [followerCount, followeeCount];
     }
 }
