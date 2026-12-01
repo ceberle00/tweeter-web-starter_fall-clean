@@ -599,8 +599,7 @@ Resources:
   #
   # DynamoDB Tables
   #
-  userTable:  ##### TODO: Change "visitTable" to match the table name. This doesn't
-               #####       need to be the actual table name, just a unique identifier.
+  userTable:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: tweeter_user  ##### TODO: Set the actual table name. This is what your code will use to identify this table.

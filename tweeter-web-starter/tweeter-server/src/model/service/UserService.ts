@@ -67,7 +67,6 @@ export class UserService implements Service
         if (user === null) {
             throw new Error("Invalid Registration");
         }
-
         return [user.DTO, await this.authDAO.createAuthToken(alias)];
     };
 }

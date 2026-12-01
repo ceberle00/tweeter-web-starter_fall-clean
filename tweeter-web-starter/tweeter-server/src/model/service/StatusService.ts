@@ -1,22 +1,22 @@
-import { Status, FakeData, StatusDTO } from "tweeter-shared";
+import { Status, StatusDTO, UserDTO } from "tweeter-shared";
 import { Service } from "./Service";
-import { AuthDAOInterface } from "../../dao/interface/AuthDAOInterface";
 import { DAOFactoryInterface } from "../../dao/interface/DAOFactoryInterface";
-import { S3DAOInterface } from "../../dao/interface/S3DAOInterface";
-import { UserDAOInterface } from "../../dao/interface/UserDAOInterface";
 import { AuthorizationService } from "./AuthorizationService";
+import { FeedDAOInterface } from "../../dao/interface/FeedDAOInterface";
+import { StoryDAOInterface } from "../../dao/interface/StoryDAOInterface";
+import { FollowDAOInterface } from "../../dao/interface/FollowDAOInterface";
 
 export class StatusService implements Service
 {
-    private userDAO: UserDAOInterface;
-    private authDAO : AuthDAOInterface;
     private authService : AuthorizationService
-    private S3DAO : S3DAOInterface
+    private followDAO: FollowDAOInterface;
+    private feedDAO : FeedDAOInterface
+    private storyDAO : StoryDAOInterface
 
     constructor(factory: DAOFactoryInterface) {
-        this.userDAO = factory.getUserDAO();
-        this.authDAO = factory.getAuthDAO();
-        this.S3DAO = factory.getS3DAO();
+        this.feedDAO = factory.getFeedDAO();
+        this.storyDAO = factory.getStoryDAO();
+        this.followDAO = factory.getFollowDAO();
         this.authService = new AuthorizationService(factory)
     }
     public async loadMoreStoryItems (
@@ -25,9 +25,10 @@ export class StatusService implements Service
         pageSize: number,
         lastItem: StatusDTO | null
     ): Promise<[StatusDTO[], boolean]> {
-        // TODO: Replace with the result of calling server
-        const [items, hasMore] = await this.getFakeData(pageSize, lastItem);
-        return [items, hasMore];
+        await this.authService.validateAuth(authToken);
+        const results = await this.storyDAO.getMoreStoryItems(userAlias, pageSize, Status.fromDTO(lastItem));
+        const [items, hasMore] = results;
+        return [items.map(item => item.DTO), hasMore];
     };
 
     public async loadMoreFeedItems  (
@@ -36,25 +37,46 @@ export class StatusService implements Service
         pageSize: number,
         lastItem: StatusDTO | null
     ): Promise<[StatusDTO[], boolean]> {
-        // TODO: Replace with the result of calling server
-        const [items, hasMore] = await this.getFakeData(pageSize, lastItem);
-        return [items, hasMore];
+        await this.authService.validateAuth(authToken);
+        const results = await this.feedDAO.getMoreFeedItems(userAlias, pageSize, Status.fromDTO(lastItem));
+        const [items, hasMore] = results;
+
+        return [items.map(item => item.DTO), hasMore];
     };
 
     public async postStatus (
         authToken: string,
         newStatus: StatusDTO,
     ): Promise<void> {
-        // Pause so we can see the logging out message. Remove when connected to the server
-        await new Promise((f) => setTimeout(f, 2000));
+        const authenticatedAlias = await this.authService.validateAuth(authToken);
 
-        // TODO: Call the server to post the status
+        const status = Status.fromDTO(newStatus);
+
+        if (!status) {
+            throw new Error("[Bad Request] Invalid status");
+        }
+        if (status.user.alias !== authenticatedAlias) {
+            throw new Error("[Unauthorized] Invalid status author");
+        }
+        await this.storyDAO.createStatus(status!);
+
+        let hasMore = true;
+        let lastItem: UserDTO | null = null;
+
+        while (hasMore) {
+            const [followers, hasMorePages] = await this.followDAO.getPageOfFollowers(status.user.alias, 25, lastItem);
+            
+            for (const follower of followers) {
+                await this.feedDAO.addFeedItem(follower.alias, status);
+            }
+
+            if (followers.length === 0) {
+                break;
+            }
+
+            hasMore = hasMorePages;
+            lastItem = followers[followers.length - 1];
+        }
     };
-
-    private async getFakeData(pageSize: number, lastItem: StatusDTO | null): Promise<[StatusDTO[], boolean]> {
-        const [items, hasMore] = await FakeData.instance.getPageOfStatuses(Status.fromDTO(lastItem), pageSize);
-        return [items.map((status) => status.DTO), hasMore];
-    }
-
 
 }
