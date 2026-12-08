@@ -1,4 +1,4 @@
-import { UserDAO } from "./dao/classes/UserDAO";
+import { UserDAO } from ".././dao/classes/UserDAO";
 
 
 async function testUserByAlias(dao : UserDAO) {

@@ -1,7 +1,7 @@
 import { Status, User } from "tweeter-shared";
-import { StoryDAO } from "./dao/classes/StoryDAO";
+import { FeedDAO } from ".././dao/classes/FeedDAO";
 
-async function testCreateStatus(dao : StoryDAO) {
+async function testAddFeedItem(dao : FeedDAO) {
     const author = new User(
         "John",
         "Doe",
@@ -27,14 +27,15 @@ async function testCreateStatus(dao : StoryDAO) {
         3000
     );
 
-    await dao.createStatus(status1);
-    await dao.createStatus(status2);
-    await dao.createStatus(status3);
-    console.log("Statuses added!");
+    await dao.addFeedItem("@feedtest", status1);
+    await dao.addFeedItem("@feedtest", status2);
+    await dao.addFeedItem("@feedtest", status3);
+
+    console.log("Feed items added!");
 }
-async function testGetMoreStoryItems(dao: StoryDAO) {
+async function testGetMoreFeedItems(dao: FeedDAO) {
     const [statuses, hasMore] =
-        await dao.getMoreStoryItems("@john", 2, null);
+        await dao.getMoreFeedItems("@feedtest", 2, null);
 
     console.log("First page:", statuses);
     console.log("Has more:", hasMore);
@@ -43,8 +44,8 @@ async function testGetMoreStoryItems(dao: StoryDAO) {
         const lastItem = statuses[statuses.length - 1];
 
         const [nextStatuses, nextHasMore] =
-            await dao.getMoreStoryItems(
-                "@john",
+            await dao.getMoreFeedItems(
+                "@feedtest",
                 2,
                 lastItem
             );
@@ -55,9 +56,9 @@ async function testGetMoreStoryItems(dao: StoryDAO) {
 }
 async function main()
 {
-    const dao = new StoryDAO();
-    await testCreateStatus(dao);
-    await testGetMoreStoryItems(dao);
+    const dao = new FeedDAO();
+    await testAddFeedItem(dao);
+    await testGetMoreFeedItems(dao);
 }
 
-main().catch(console.error);
+main();

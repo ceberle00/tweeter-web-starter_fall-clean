@@ -1,4 +1,4 @@
-import { AuthDAO } from "./dao/classes/AuthDAO";
+import { AuthDAO } from ".././dao/classes/AuthDAO";
 
 async function testGetAliasFromAuth(dao : AuthDAO, token: string) 
 {

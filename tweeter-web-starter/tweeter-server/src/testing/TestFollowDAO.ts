@@ -1,8 +1,8 @@
 import { Status } from "tweeter-shared";
-import { FollowDAO } from "./dao/classes/FollowDAO";
-import { UserDAO } from "./dao/classes/UserDAO";
-import { FeedDAO } from "./dao/classes/FeedDAO";
-import { StoryDAO } from "./dao/classes/StoryDAO";
+import { FollowDAO } from ".././dao/classes/FollowDAO";
+import { UserDAO } from ".././dao/classes/UserDAO";
+import { FeedDAO } from ".././dao/classes/FeedDAO";
+import { StoryDAO } from ".././dao/classes/StoryDAO";
 import bcrypt from "bcryptjs";
 
 async function testFollow(dao: FollowDAO) {
