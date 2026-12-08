@@ -5,6 +5,7 @@ import { AuthorizationService } from "./AuthorizationService";
 import { FeedDAOInterface } from "../../dao/interface/FeedDAOInterface";
 import { StoryDAOInterface } from "../../dao/interface/StoryDAOInterface";
 import { FollowDAOInterface } from "../../dao/interface/FollowDAOInterface";
+import { SQSService } from "./SQSService";
 
 export class StatusService implements Service
 {
@@ -12,13 +13,16 @@ export class StatusService implements Service
     private followDAO: FollowDAOInterface;
     private feedDAO : FeedDAOInterface
     private storyDAO : StoryDAOInterface
+    private SQSService : SQSService;
 
     constructor(factory: DAOFactoryInterface) {
         this.feedDAO = factory.getFeedDAO();
         this.storyDAO = factory.getStoryDAO();
         this.followDAO = factory.getFollowDAO();
         this.authService = new AuthorizationService(factory)
+        this.SQSService = new SQSService();
     }
+
     public async loadMoreStoryItems (
         authToken: string,
         userAlias: string,
@@ -58,12 +62,22 @@ export class StatusService implements Service
         if (status.user.alias !== authenticatedAlias) {
             throw new Error("[Unauthorized] Invalid status author");
         }
-        await this.storyDAO.createStatus(status!);
+        await this.storyDAO.createStatus(status!); //keep up until here?
+
 
         let hasMore = true;
         let lastItem: UserDTO | null = null;
-
-        while (hasMore) {
+        const message =
+        {
+            status: newStatus,
+            authorAlias: status.user.alias
+        }
+        const queueURL = process.env.STATUS_QUEUE_URL;
+        if (!queueURL) {
+            throw new Error("STATUS_QUEUE_URL is not configured");
+        }
+        await this.SQSService.sendMessage(queueURL, message);
+        `while (hasMore) {
             const [followers, hasMorePages] = await this.followDAO.getPageOfFollowers(status.user.alias, 25, lastItem);
             
             for (const follower of followers) {
@@ -76,7 +90,7 @@ export class StatusService implements Service
 
             hasMore = hasMorePages;
             lastItem = followers[followers.length - 1];
-        }
+        }`
     };
 
 }

@@ -20,5 +20,8 @@
     "date-fns": "^3.3.1",
     "tweeter-shared": "file:../tweeter-shared",
     "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43"
   }
 }

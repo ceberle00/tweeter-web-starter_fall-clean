@@ -27,7 +27,7 @@ class UserService {
         }
         const isValid = await this.authService.comparePassword(password, result.passwordHashed);
         if (!isValid) {
-            throw new Error("unauthorized: Invalid password");
+            throw new Error("unauthorized: Invalid user or password");
         }
         return [result.user.DTO, await this.authDAO.createAuthToken(alias)];
     }

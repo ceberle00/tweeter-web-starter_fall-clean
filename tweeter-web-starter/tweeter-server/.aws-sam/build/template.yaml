@@ -1149,6 +1149,9 @@ Resources:
     Properties:
       FunctionName: postStatusFunction
       Handler: lambda/status/PostStatusLambda.handler
+      Environment:
+        Variables:
+          STATUS_QUEUE_URL: https://sqs.us-east-2.amazonaws.com/365117798510/tweeter-status-queue
       Policies:
       - AWSLambdaBasicExecutionRole
       - AmazonSESFullAccess
