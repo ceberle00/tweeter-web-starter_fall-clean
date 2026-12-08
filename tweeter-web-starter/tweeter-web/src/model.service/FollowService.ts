@@ -95,6 +95,6 @@ export class FollowService implements Service
             token: authToken.token,
             userAlias: userToUnfollow.alias,
         }
-        return this.service.follow(request);
+        return this.service.unfollow(request);
     };
 }

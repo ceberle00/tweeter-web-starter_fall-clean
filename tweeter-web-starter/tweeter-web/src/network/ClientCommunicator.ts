@@ -44,10 +44,11 @@ export class ClientCommunicator {
         }
         } catch (error) {
             console.error(error);
+            //replace error message for readablility
             throw new Error(
-                `Client communicator ${params.method} failed:\n${
+                `${
                 (error as Error).message
-                }`,
+                }`
             );
         }
     }
