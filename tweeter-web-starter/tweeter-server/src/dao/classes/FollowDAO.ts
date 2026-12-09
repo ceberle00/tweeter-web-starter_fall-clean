@@ -10,12 +10,11 @@ export class FollowDAO implements FollowDAOInterface {
 
     private readonly client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: "us-east-2" }));
 
-    //threw in other function
-    async getPageOfFollowers(userAlias: string, pageSize: number,lastItem: UserDTO | null): Promise<[UserDTO[], boolean]> {
+    async getPageOfFollowers(userAlias: string, pageSize: number, lastItem: UserDTO | null): Promise<[UserDTO[], boolean]> {
         return this.getFollows(userAlias, pageSize, lastItem, "followers");
     }
 
-    async getPageOfFollowees(userAlias: string,pageSize: number,lastItem: UserDTO | null): Promise<[UserDTO[], boolean]> {
+    async getPageOfFollowees(userAlias: string, pageSize: number, lastItem: UserDTO | null): Promise<[UserDTO[], boolean]> {
 
         return this.getFollows(userAlias, pageSize, lastItem, "followees");
     }
@@ -80,6 +79,46 @@ export class FollowDAO implements FollowDAOInterface {
         await this.updateFollowCount(userToUnfollow, "follower_count", -1);
     }
 
+    async getPageOfFollowerAliases(userAlias: string, pageSize: number, lastFollowerAlias: string | null): Promise<[string[], boolean]> {
+
+        const params = {
+            TableName: this.tableName,
+            IndexName: this.indexName,
+            KeyConditionExpression: "followee_alias = :alias",
+
+            ExpressionAttributeValues: {
+                ":alias": userAlias
+            },
+
+            Limit: pageSize,
+
+            ExclusiveStartKey: lastFollowerAlias === null
+                ? undefined
+                : {
+                    follower_alias: lastFollowerAlias,
+                    followee_alias: userAlias
+                }
+        };
+
+        try {
+            const output = await this.client.send(
+                new QueryCommand(params)
+            );
+
+            const aliases: string[] = [];
+
+            for (const item of output.Items ?? []) {
+                aliases.push(item.follower_alias);
+            }
+
+            const hasMorePages = output.LastEvaluatedKey !== undefined;
+
+            return [aliases, hasMorePages];
+
+        } catch (error) {
+            throw Error(`Getting follower aliases failed with: ${error}`);
+        }
+    }
     //prevent duplication methods:
     private async getUserDTO(alias: string): Promise<UserDTO>
     {

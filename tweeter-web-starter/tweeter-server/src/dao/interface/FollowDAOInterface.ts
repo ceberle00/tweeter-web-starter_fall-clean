@@ -9,4 +9,7 @@ export interface FollowDAOInterface {
     getFolloweeCount(userAlias: string): Promise<number>;
     follow(followerAlias : string, userToFollow : string) : Promise<void>; //fix this later, need to figure out how
     unfollow(followerAlias : string, userToUnfollow : string) : Promise<void>
+
+    //for 4b
+    getPageOfFollowerAliases(userAlias: string, pageSize: number, lastFollowerAlias: string | null): Promise<[string[], boolean]>;
 }
