@@ -576,6 +576,42 @@ Resources:
             ##### It must match the URL in the "Endpoint definitions" section above.
             Path: /logout
             Method: POST
+
+  processStatusFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      ##### TODO: Change "userGetFunction" to the actual function name.
+      FunctionName: processStatusFunction
+      ##### TODO: Modify Handler property to match your code. This identifies the exact function that the lambda should run.
+      Handler: lambda/sqs/ProcessStatusLambda.handler
+      Timeout: 120
+      Environment:
+        Variables:
+          FEED_QUEUE_URL: "https://sqs.us-east-2.amazonaws.com/365117798510/tweeter-feed-queue"
+      Policies: *commonPolicies
+      Events:
+        StatusQueueEvent:
+          Type: SQS
+          Properties:
+            Queue: "arn:aws:sqs:us-east-2:365117798510:tweeter-status-queue"
+            Enabled: true
+            BatchSize: 1
+  processFeedFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      ##### TODO: Change "userGetFunction" to the actual function name.
+      FunctionName: processFeedFunction
+      ##### TODO: Modify Handler property to match your code. This identifies the exact function that the lambda should run.
+      Handler: lambda/sqs/ProcessFeedLambda.handler
+      Timeout: 120
+      Policies: *commonPolicies
+      Events:
+        FeedQueueEvent:
+          Type: SQS
+          Properties:
+            Queue: "arn:aws:sqs:us-east-2:365117798510:tweeter-feed-queue"
+            Enabled: true
+            BatchSize: 1
   #
   # TODO: ADD MORE WEB API LAMBDA DEFINITIONS HERE
   #

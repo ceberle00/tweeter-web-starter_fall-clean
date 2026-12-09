@@ -1262,3 +1262,52 @@ Resources:
       CodeUri: logoutFunction
     Metadata:
       SamResourceId: logoutFunction
+  processStatusFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: processStatusFunction
+      Handler: lambda/sqs/ProcessStatusLambda.handler
+      Timeout: 120
+      Environment:
+        Variables:
+          FEED_QUEUE_URL: https://sqs.us-east-2.amazonaws.com/365117798510/tweeter-feed-queue
+      Policies:
+      - AWSLambdaBasicExecutionRole
+      - AmazonSESFullAccess
+      - CloudWatchFullAccess
+      - AmazonDynamoDBFullAccess
+      - AmazonS3FullAccess
+      - AmazonSQSFullAccess
+      Events:
+        StatusQueueEvent:
+          Type: SQS
+          Properties:
+            Queue: arn:aws:sqs:us-east-2:365117798510:tweeter-status-queue
+            Enabled: true
+            BatchSize: 1
+      CodeUri: processStatusFunction
+    Metadata:
+      SamResourceId: processStatusFunction
+  processFeedFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: processFeedFunction
+      Handler: lambda/sqs/ProcessFeedLambda.handler
+      Timeout: 120
+      Policies:
+      - AWSLambdaBasicExecutionRole
+      - AmazonSESFullAccess
+      - CloudWatchFullAccess
+      - AmazonDynamoDBFullAccess
+      - AmazonS3FullAccess
+      - AmazonSQSFullAccess
+      Events:
+        FeedQueueEvent:
+          Type: SQS
+          Properties:
+            Queue: arn:aws:sqs:us-east-2:365117798510:tweeter-feed-queue
+            Enabled: true
+            BatchSize: 1
+      CodeUri: processFeedFunction
+    Metadata:
+      SamResourceId: processFeedFunction

@@ -9,7 +9,6 @@ class FollowDAO {
     tableName = "tweeter_follow";
     indexName = "follow_index";
     client = lib_dynamodb_2.DynamoDBDocumentClient.from(new client_dynamodb_1.DynamoDBClient({ region: "us-east-2" }));
-    //threw in other function
     async getPageOfFollowers(userAlias, pageSize, lastItem) {
         return this.getFollows(userAlias, pageSize, lastItem, "followers");
     }
@@ -65,6 +64,35 @@ class FollowDAO {
         await this.client.send(new lib_dynamodb_1.DeleteCommand(params));
         await this.updateFollowCount(followerAlias, "followee_count", -1);
         await this.updateFollowCount(userToUnfollow, "follower_count", -1);
+    }
+    async getPageOfFollowerAliases(userAlias, pageSize, lastFollowerAlias) {
+        const params = {
+            TableName: this.tableName,
+            IndexName: this.indexName,
+            KeyConditionExpression: "followee_alias = :alias",
+            ExpressionAttributeValues: {
+                ":alias": userAlias
+            },
+            Limit: pageSize,
+            ExclusiveStartKey: lastFollowerAlias === null
+                ? undefined
+                : {
+                    follower_alias: lastFollowerAlias,
+                    followee_alias: userAlias
+                }
+        };
+        try {
+            const output = await this.client.send(new lib_dynamodb_1.QueryCommand(params));
+            const aliases = [];
+            for (const item of output.Items ?? []) {
+                aliases.push(item.follower_alias);
+            }
+            const hasMorePages = output.LastEvaluatedKey !== undefined;
+            return [aliases, hasMorePages];
+        }
+        catch (error) {
+            throw Error(`Getting follower aliases failed with: ${error}`);
+        }
     }
     //prevent duplication methods:
     async getUserDTO(alias) {
