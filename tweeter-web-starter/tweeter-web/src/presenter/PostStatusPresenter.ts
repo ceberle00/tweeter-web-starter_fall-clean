@@ -32,7 +32,7 @@ export class PostStatusPresenter extends Presenter<PostStatusView>{
             await this.service.postStatus(authToken, status);
 
             this.view.setPost("");
-            this.view.displayInfoMessage("Status posted!", 2000);
+            this.view.displayInfoMessage("Successfully Posted!", 2000);
         }, "post the status", () => {
             this.view.deleteMessage(postingStatusToastId);
             this.view.setIsLoading(false);
